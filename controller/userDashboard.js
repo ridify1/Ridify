@@ -2,6 +2,7 @@ const userModel = require('../model/user')
 const propertyModel = require('../model/propertyUpload')
 const jobModel = require('../model/postJob')
 const artisanModel = require('../model/service')
+const serviceModel = require('../model/service')
 const express = require('express')
 const mongoose = require('mongoose')
 
@@ -184,7 +185,7 @@ exports.getPropertiesByLocation = async (req, res, next) => {
 };
 
 const ARTISAN_CATEGORIES = ['Electrician', 'Plumber', 'Painter', 'HVAC', 'Carpenter', 'Curlinary', 'Security', 'welder', 'mechanic', 'cleaner', 'tailor/fashionDesigner', 'otherSkilledWork', 'null']; 
-const PUBLIC_FIELDS = 'fullName image categoryForJob city state createdAt';
+const PUBLIC_FIELDS = 'fullName image categoryForArtisan roleForJob city state createdAt';
 
 exports.getArtisansByCategory = async (req, res, next) => {
     try {
@@ -195,9 +196,6 @@ exports.getArtisansByCategory = async (req, res, next) => {
         }
 
         const categoryForArtisan = String(req.query.categoryForArtisan || '').trim();
-
-        console.log("QUERY:", req.query);
-console.log("CATEGORY:", categoryForArtisan);
 
         if (!categoryForArtisan) {
             return next({ message: 'Select one category', statusCode: 400 });
@@ -220,18 +218,50 @@ console.log("CATEGORY:", categoryForArtisan);
             isDeleted: { $ne: true }
         };
 
+        const USER_FIELDS = 'fullName email phoneNumber categoryForArtisan createdAt';
+        const KYC_FIELDS = 'artisanId selfie yearsOfExperience aboutYourWork availability primaryTrade cityOrLocation';
+
         const [artisans, total] = await Promise.all([
-            userModel.find(filter).select(PUBLIC_FIELDS).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
+            userModel.find(filter).select(USER_FIELDS).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
             userModel.countDocuments(filter)
         ]);
 
+        const kycs = await artisanModel
+            .find({ artisanId: { $in: artisans.map((a) => a._id) } })
+            .select(KYC_FIELDS)
+            .lean();
+
+        const services = await serviceModel
+            .find({ artisanId: { $in: artisans.map((a) => a._id) }, isDeleted: { $ne: true } })
+            .select('-photosPublicIds -videoPublicId')
+            .lean();
+
+        const serviceMap = new Map();
+        for (const s of services) {
+            const key = String(s.artisanId);
+            if (!serviceMap.has(key)) serviceMap.set(key, []);
+            serviceMap.get(key).push(s);
+        }
+
+        const kycMap = new Map(kycs.map((k) => [String(k.artisanId), k]));
+
+        const data = artisans.map((a) => {
+            const key = String(a._id);
+            const { artisanId, ...profile } = kycMap.get(key) || {};
+            return {
+                ...a,
+                ...profile,
+                services: serviceMap.get(key) || []
+            };
+        });
+
         return res.status(200).json({
             message: 'Artisans retrieved successfully',
-            count: artisans.length,
+            count: data.length,
             total,
             page,
             totalPages: Math.ceil(total / limit),
-            data: artisans
+            data
         });
 
     } catch (error) {
@@ -274,19 +304,40 @@ exports.getArtisansByLocation = async (req, res, next) => {
             ],
         };
         
-        const [artisans, total] = await Promise.all([
-            artisanModel.find(filter).select(PUBLIC_FIELDS).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
-            artisanModel.countDocuments(filter)
-        ]);
+        const [matched, total] = await Promise.all([
+    serviceModel.find({ ...filter, isDeleted: { $ne: true } })
+        .select('-photosPublicIds -videoPublicId')
+        .sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
+    serviceModel.countDocuments({ ...filter, isDeleted: { $ne: true } })
+]);
 
-        return res.status(200).json({
-            message: 'Artisans retrieved successfully',
-            count: artisans.length,
-            total,
-            page,
-            totalPages: Math.ceil(total / limit),
-            data: artisans
-        });
+const artisanIds = [...new Set(matched.map((s) => String(s.artisanId)))];
+
+const users = await userModel
+    .find({ _id: { $in: artisanIds } })
+    .select('fullName email phoneNumber categoryForArtisan createdAt')
+    .lean();
+
+const serviceMap = new Map();
+for (const s of matched) {
+    const key = String(s.artisanId);
+    if (!serviceMap.has(key)) serviceMap.set(key, []);
+    serviceMap.get(key).push(s);
+}
+
+const data = users.map((u) => ({
+    ...u,
+    services: serviceMap.get(String(u._id)) || []
+}));
+
+return res.status(200).json({
+    message: 'Artisans retrieved successfully',
+    count: data.length,
+    total,
+    page,
+    totalPages: Math.ceil(total / limit),
+    data
+});
 
     } catch (error) {
         return next({ message: error.message, statusCode: 500 });
