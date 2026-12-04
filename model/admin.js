@@ -57,7 +57,7 @@ const adminSchema = new mongoose.Schema({
     lockUntil: {
         type: Date
     }
-}, {timeStamp: true})
+}, {timestamps: true})
 
 const user = mongoose.model('users', userSchema);
 
