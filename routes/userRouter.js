@@ -889,23 +889,13 @@ router.get('/dashboard', authenticate, dashboard)
  *   post:
  *     tags:
  *       - User
- *     summary: Refresh the access token
- *     description: Issues a new access token using the refresh token stored in the httpOnly cookie. The refresh token is rotated, so a new refresh token replaces the old one in the cookie and in Redis, and the old one stops working. No Authorization header is needed.
- *     parameters:
- *       - in: cookie
- *         name: refreshToken
- *         required: true
- *         schema:
- *           type: string
- *         description: The refresh token set as an httpOnly cookie at login. The browser sends it automatically.
+ *     summary: Get a new access token
+ *     description: Uses the refresh token stored in the httpOnly cookie set at login to issue a new access token and a new refresh cookie. No request body is needed.
+ *     security:
+ *       - refreshCookie: []
  *     responses:
  *       200:
- *         description: Access token refreshed successfully
- *         headers:
- *           Set-Cookie:
- *             description: The new rotated refreshToken cookie (httpOnly, sameSite strict, secure in production)
- *             schema:
- *               type: string
+ *         description: New access token issued
  *         content:
  *           application/json:
  *             schema:
@@ -913,14 +903,14 @@ router.get('/dashboard', authenticate, dashboard)
  *               properties:
  *                 accessToken:
  *                   type: string
- *                   example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZhYjBmMmZm...
+ *                   example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
  *       401:
- *         description: No refresh token, invalid or expired refresh token, refresh token revoked, or user not found
+ *         description: No refresh token, or it is invalid, expired or revoked
  *       500:
  *         description: Internal server error
  */
 
-router.post('/refresh', refresh); 
+router.post('/refresh',authenticate,  refresh); 
 
 /**
  * @swagger

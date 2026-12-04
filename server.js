@@ -65,9 +65,14 @@ const swaggerDefinition = {
         type: 'http',
         scheme: 'bearer',
         bearerFormat: 'JWT'
-      }
+      },
+  refreshCookie: {
+            type: "apiKey",
+            in: "cookie",
+            name: "refreshToken"
+        }
     }
-  }
+}
 };
 
 const path = require('path');
@@ -136,3 +141,18 @@ mongoose.connect(process.env.MONGODB_URI).then(async () => {
 }).catch((error) => {
     console.log("Unable to connect", error.message)
 });
+
+// const { Sequelize } = require("sequelize");
+
+// const sequelize = new Sequelize(
+//   process.env.DB_NAME,
+//   process.env.DB_USER,
+//   process.env.DB_PASSWORD,
+//   {
+//     host: process.env.DB_HOST,
+//     dialect: "postgres"
+//   }
+// );
+
+// sequelize.authenticate()
+// .then(() => console.log("PostgreSQL connected"));
