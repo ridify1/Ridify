@@ -561,6 +561,7 @@ const { password: _pw, loginAttempts, lockUntil, ...safeUser } = user.toObject()
 return res.status(200).json({
     message: 'Login successful',
     accessToken,
+    refreshToken, 
     data: safeUser
 });
     } catch (error) {
@@ -573,11 +574,16 @@ return res.status(200).json({
 
 exports.refresh = async (req, res, next) => {
     try {
-        const token = req.cookies.refreshToken;
+        const token = req.cookies?.refreshToken || req.body?.refreshToken;
 
+        console.log('cookie header:', req.headers.cookie);   // what the server actually received
+        console.log('token present?', Boolean(token));
         if (!token) {
             return res.status(401).json({ message: 'No refresh token' });
         }
+        console.log('secret set?', Boolean(process.env.JWT_REFRESH_SECRET));
+console.log('token parts:', token.split('.').length);   // should be 3
+console.log(jwt.decode(token));                          // shows the payload and exp
 
         let decoded;
         try {
@@ -585,6 +591,10 @@ exports.refresh = async (req, res, next) => {
         } catch (err) {
             return res.status(401).json({ message: 'Invalid or expired refresh token' });
         }
+
+        console.log('secret set?', Boolean(process.env.JWT_REFRESH_SECRET));
+console.log('token parts:', token.split('.').length);   // should be 3
+console.log(jwt.decode(token));                          // shows the payload and exp
 
         const stored = await redisClient.get(`refresh_${decoded.id}`);
         if (!stored || stored !== token) {
