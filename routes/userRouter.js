@@ -890,9 +890,18 @@ router.get('/dashboard', authenticate, dashboard)
  *     tags:
  *       - User
  *     summary: Get a new access token
- *     description: Uses the refresh token stored in the httpOnly cookie set at login to issue a new access token and a new refresh cookie. No request body is needed.
- *     security:
- *       - refreshCookie: []
+ *     description: Issues a new access token and a new refresh token. The refresh token is read from the httpOnly refreshToken cookie, or from the request body when cookies are not available (for example mobile apps and Swagger UI).
+ *     requestBody:
+ *       required: false
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               refreshToken:
+ *                 type: string
+ *                 example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+ *                 description: Optional. Used only when the refreshToken cookie is not sent
  *     responses:
  *       200:
  *         description: New access token issued
@@ -910,7 +919,11 @@ router.get('/dashboard', authenticate, dashboard)
  *         description: Internal server error
  */
 
-router.post('/refresh',authenticate,  refresh); 
+router.post('/refresh', refresh); 
+
+router.use(authenticate);
+
+router.get('/profile', getUser);
 
 /**
  * @swagger
