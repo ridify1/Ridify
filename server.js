@@ -23,6 +23,7 @@ const artisanRouter = require("./routes/artisanKyc");
 const inspectionRouter = require("./routes/inspection");
 const savedRouter = require("./routes/savedProperty");
 const notificationRouter = require("./routes/notification");
+const chatRouter = require("./routes/chat")
 
 
 // Database + Services
@@ -149,6 +150,8 @@ app.use("/api/v1/inspection", inspectionRouter);
 app.use("/api/v1/saved", savedRouter);
 
 app.use("/api/v1/notification", notificationRouter);
+
+app.use("/api/v1/chat", chatRouter);
 
 
 
