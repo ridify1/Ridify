@@ -9,12 +9,12 @@ module.exports = {
         primaryKey:true
         },
       
-      userOne:{
+      userOneId:{
         type:Sequelize.UUID,
         allowNull:false
         },
       
-      userTwo:{
+      userTwoId:{
         type:Sequelize.UUID,
         allowNull:false
         },

@@ -21,14 +21,7 @@ module.exports = {
         allowNull:false
         },
       
-      
-      receiverId:{
-        type:Sequelize.UUID,
-        allowNull:false
-        },
-      
-      
-      message:{
+      content:{
         type:Sequelize.TEXT,
         allowNull:false
         },

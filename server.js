@@ -194,6 +194,9 @@ mongoose.connect(process.env.MONGODB_URI).then(async () => {
     await sequelize.authenticate();
 
         console.log("PostgreSQL connected");
+        await sequelize.sync({ alter: true });
+
+console.log("Tables created");
     await redisClient.connect();
     console.log("Redis connected");
     redisClient.ping().then(console.log).catch(console.error);

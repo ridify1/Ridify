@@ -4,15 +4,23 @@ module.exports = (sequelize, DataTypes) => {
 
   const Conversation = sequelize.define("Conversation", {
 
+    id: {
+      allowNull: false,
+      primaryKey: true,
+      type: DataTypes.UUID,
+      defaultValue: DataTypes.UUIDV4
+    },
+    
     userOneId: {
-      type: DataTypes.INTEGER,
+      type: DataTypes.STRING,
       allowNull: false
     },
 
     userTwoId: {
-      type: DataTypes.INTEGER,
+      type: DataTypes.STRING,
       allowNull: false
-    }
+    },
+
 
   });
 
