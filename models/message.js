@@ -12,7 +12,7 @@ module.exports = (sequelize, DataTypes) => {
     },
 
     conversationId: {
-      type: DataTypes.INTEGER,
+      type: DataTypes.UUID,
       allowNull: false
     },
 
