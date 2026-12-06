@@ -7,15 +7,22 @@ const process = require("process");
 
 const basename = path.basename(__filename);
 const env = process.env.NODE_ENV || "development";
+console.log("NODE_ENV:", env);
 
-const config = require(__dirname + "/../config/config.js")[env];
+const configs = require(__dirname + "/../config/config.js");
+console.log("Configs:", configs);
+console.log("Available configs =", Object.keys(configs));
+
+const config = configs[env];
+
+console.log("Selected config =", config);
 
 const db = {};
 
 let sequelize;
 
 if (config.use_env_variable) {
-  sequelize = new Sequelize(
+  sequelize = new Sequelize(  
     process.env[config.use_env_variable],
     config
   );
