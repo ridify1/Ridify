@@ -7,15 +7,10 @@ const process = require("process");
 
 const basename = path.basename(__filename);
 const env = process.env.NODE_ENV || "development";
-console.log("NODE_ENV:", env);
 
 const configs = require(__dirname + "/../config/config.js");
-console.log("Configs:", configs);
-console.log("Available configs =", Object.keys(configs));
 
 const config = configs[env];
-
-console.log("Selected config =", config);
 
 const db = {};
 
