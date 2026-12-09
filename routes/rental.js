@@ -16,7 +16,7 @@ const { rentalKyc, getRentalKyc, postRentals, updateRental, getAllRentalsByOwner
  * /api/v1/rental/rentalKyc:
  *   post:
  *     tags:
- *       - Rental KYC
+ *       - Rental Owner KYC and Rental Upload
  *     summary: Submit rental owner KYC
  *     description: Submits KYC details with an identification image and a selfie for the authenticated user. Only users with the owner role can submit, and each user can submit once. The submission starts as unverified until it is reviewed. After a successful submission, all admins are notified; if the notification fails, the submission still succeeds. This route is protected and needs a valid access token in the Authorization header.
  *     security:
@@ -151,7 +151,7 @@ router.post('/rentalKyc', authenticate, upload.fields([ { name: 'identification'
  * /api/v1/rental/getKyc:
  *   get:
  *     tags:
- *       - Rental KYC
+ *       - Rental Owner KYC and Rental Upload
  *     summary: Get my rental owner KYC
  *     description: Retrieves the KYC submission that belongs to the authenticated user. The user is identified from the access token, so a user can only ever see their own KYC. The response includes the verification status (kycVerified). This route is protected and needs a valid access token in the Authorization header.
  *     security:
@@ -236,7 +236,7 @@ router.get('/getKyc', authenticate, getRentalKyc);
  * /api/v1/rental/postRental:
  *   post:
  *     tags:
- *       - Rental Upload
+ *       - Rental Owner KYC and Rental Upload
  *     summary: Post an item for rent
  *     description: Creates a new rental listing for the authenticated user, with up to 5 item photos and an optional video. Only users with the owner role who have a verified KYC can post. Price and deposit can include commas (for example 2,000,000). The availableFrom date must be earlier than availableUntil, and neither can be in the past. After a successful post, all rental users and admins are notified; if the notification fails, the listing is still created. This route is protected and needs a valid access token in the Authorization header.
  *     security:
@@ -467,7 +467,7 @@ router.post('/postRental', authenticate, upload.fields([{ name: 'itemPhotos', ma
  * /api/v1/rental/updateRental/{rentalId}:
  *   put:
  *     tags:
- *       - Rental Upload
+ *       - Rental Owner KYC and Rental Upload
  *     summary: Update a rental listing
  *     description: Updates an existing rental listing. Only the owner of the listing or an admin can update it, and the caller must have a verified KYC. All body fields are optional, and only the fields you send are changed. Empty values are ignored. If new item photos are uploaded, they replace all existing photos, and if a new video is uploaded, it replaces the existing video. The old files are deleted from the image host after the update succeeds. Price can include commas (for example 25,000). After a successful update, all rental users and admins are notified; if the notification fails, the update still succeeds. This route is protected and needs a valid access token in the Authorization header.
  *     security:
@@ -687,7 +687,7 @@ router.put('/updateRental/:rentalId', authenticate, upload.fields([{ name: 'item
  * /api/v1/rental/ownerRentals/{rentalOwnerId}:
  *   get:
  *     tags:
- *       - Rental Upload
+ *       - Rental Owner KYC and Rental Upload
  *     summary: Get all rentals posted by a specific owner (paginated)
  *     description: Retrieves the rental listings posted by the owner whose ID is given in the path, in pages. Each rental includes its full details. Any authenticated user can call this route, and the owner does not have to be the logged-in user. Use the page and limit query parameters to move through the results. If the owner has no rentals, a 404 error is returned instead of an empty list. This route is protected and needs a valid access token in the Authorization header.
  *     security:
@@ -848,7 +848,7 @@ router.get('/ownerRentals/:rentalOwnerId', authenticate, getAllRentalsByOwner);
  * /api/v1/rental/rental/{rentalId}:
  *   get:
  *     tags:
- *       - Rental Upload
+ *       - Rental Owner KYC and Rental Upload
  *     summary: Get a single rental listing
  *     description: Retrieves the full details of one rental listing by its ID. Any authenticated user can call this route, and the listing does not have to belong to the logged-in user. This route is protected and needs a valid access token in the Authorization header.
  *     security:
@@ -972,7 +972,7 @@ router.get('/rental/:id', authenticate, getRentalById);
  * /api/v1/rental/allRentals:
  *   get:
  *     tags:
- *       - Rental Upload
+ *       - Rental Owner KYC and Rental Upload
  *     summary: Get all rentals (paginated)
  *     description: Retrieves rental listings posted by all owners, in pages. Each rental includes its full details. Use the page and limit query parameters to move through the results. If there are no rentals, a 404 error is returned instead of an empty list. This route is protected and needs a valid access token in the Authorization header.
  *     security:
@@ -1124,7 +1124,7 @@ router.get('/allRentals', authenticate, getAllRentals);
  * /api/v1/rental/delete/{rentalId}:
  *   delete:
  *     tags:
- *       - Rental Upload
+ *       - Rental Owner KYC and Rental Upload
  *     summary: Delete a rental listing
  *     description: Soft-deletes a rental listing by marking it as deleted. The record and its media files are kept in the database and on the image host. Only the owner of the listing can delete it. After a successful delete, all rental users and admins are notified; if the notification fails, the delete still succeeds. This route is protected and needs a valid access token in the Authorization header.
  *     security:
