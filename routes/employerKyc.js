@@ -1,7 +1,7 @@
 const express = require('express');
 const upload = require('../middleware/multer');
 const { authenticate } = require('../middleware/auth');
-const { employerKyc, getEmployerKyc, postJob, getAllJobs, changeStatus, getJob, deleteJob, applyJob, getJobsByApplicant, getJobByJobId, getSingleApplication } = require('../controller/employerKyc');
+const { employerKyc, getEmployerKyc, postJob, getAllJobs, changeStatus, getJob, deleteJob, applyJob, getJobsByApplicant, getJobByJobId, getSingleApplication, getJobs } = require('../controller/employerKyc');
 const router = express.Router();
 
 /**
@@ -461,17 +461,25 @@ router.post('/postJob', authenticate, upload.single('image'), postJob);
 
 /**
  * @swagger
- * /api/v1/hr/allJobs:
+ * /api/v1/hr/allJobs/{posterId}:
  *   get:
  *     tags:
  *       - Job
- *     summary: Get all jobs posted by the logged-in user
- *     description: Returns every job posting created by the authenticated user, newest first. Only jobs where the authenticated user is the poster are returned. If the user has not posted any jobs, an empty list is returned with a 200 status.
+ *     summary: Get all jobs posted by a specific user
+ *     description: Returns every job posting created by the user whose ID is given in the path, newest first. Each job includes only a short preview (title, short description and image), not the full details. Any authenticated user can call this route, and the poster does not have to be the logged-in user. If the poster has not posted any jobs, an empty list is returned with a 200 status. This route is protected and needs a valid access token in the Authorization header.
  *     security:
  *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: posterId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         example: 6ab0f2ffa675b9e38dc41623
+ *         description: The ID of the user whose job postings you want. Must be a valid 24-character MongoDB ObjectId.
  *     responses:
  *       200:
- *         description: Jobs retrieved successfully. An empty list is returned when the user has not posted any jobs.
+ *         description: Jobs retrieved successfully. If the poster has no jobs, the message is "No jobs to display", count is 0, and data is an empty array.
  *         content:
  *           application/json:
  *             schema:
@@ -480,47 +488,43 @@ router.post('/postJob', authenticate, upload.single('image'), postJob);
  *                 message:
  *                   type: string
  *                   example: Jobs retrieved successfully
+ *                   description: Jobs retrieved successfully, or No jobs to display when the list is empty
  *                 count:
  *                   type: integer
  *                   example: 2
  *                   description: Number of jobs returned
  *                 data:
  *                   type: array
+ *                   description: Job previews, newest first. Empty if there are none.
  *                   items:
  *                     type: object
  *                     properties:
  *                       _id:
  *                         type: string
  *                         example: 6ab6a8b9a675b9e38dc41c00
- *                       posterId:
- *                         type: string
- *                         example: 6ab0f2ffa675b9e38dc41623
  *                       jobTitle:
  *                         type: string
  *                         example: Senior Electrician
  *                       aboutJob:
  *                         type: string
  *                         example: We are hiring an electrician for residential and commercial projects in Lagos
- *                       description:
+ *                       image:
  *                         type: string
- *                         example: Install, maintain and repair electrical systems, read blueprints, and follow safety standards
- *                       qualification:
+ *                         example: https://res.cloudinary.com/demo/image/upload/v1700000000/jobs/electrician.jpg
+ *                         description: URL of the job image
+ *                       imagePublicId:
  *                         type: string
- *                         example: National Diploma in Electrical Engineering or a trade certificate
- *                       experience:
- *                         type: string
- *                         example: 3 to 5 years
- *                       createdAt:
- *                         type: string
- *                         format: date-time
- *                         example: 2026-11-15T09:30:00.000Z
+ *                         example: jobs/electrician
+ *                         description: Public ID of the image on the image host, used to replace or delete it
+ *       400:
+ *         description: posterId is missing or is not a valid ID
  *       401:
- *         description: Invalid user ID, or token is missing, invalid or expired
+ *         description: Invalid user ID in the token, or token is missing, invalid or expired
  *       500:
  *         description: Internal server error
  */
 
-router.get('/allJobs', authenticate, getAllJobs);
+router.get('/allJobs/:posterId', authenticate, getAllJobs);
 
 /**
  * @swagger
@@ -1072,5 +1076,106 @@ router.get('/getByJobId/:jobId', authenticate, getJobByJobId);
  */
 
 router.get('/singleApplication/:applicationId', authenticate, getSingleApplication);
+
+/**
+ * @swagger
+ * /api/v1/hr/allJobs:
+ *   get:
+ *     tags:
+ *       - Job
+ *     summary: Get all job postings (paginated)
+ *     description: Returns job postings from all posters, newest first, in pages. Jobs that have been soft-deleted are left out. Each job includes only a short preview (poster, title, short description, image, status and creation date), not the full details. Use the page and limit query parameters to move through the results. If there are no jobs, an empty list is returned with a 200 status. This route is protected and needs a valid access token in the Authorization header.
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         required: false
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *         example: 1
+ *         description: Optional. The page number to return. Values below 1 or invalid values fall back to 1.
+ *       - in: query
+ *         name: limit
+ *         required: false
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 50
+ *           default: 20
+ *         example: 20
+ *         description: Optional. Number of jobs per page. Defaults to 20 and is capped at 50.
+ *     responses:
+ *       200:
+ *         description: Jobs retrieved successfully. If there are no jobs, the message is "No jobs to display", count is 0, and data is an empty array.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                   example: Jobs retrieved successfully
+ *                   description: Jobs retrieved successfully, or No jobs to display when the list is empty
+ *                 count:
+ *                   type: integer
+ *                   example: 20
+ *                   description: Number of jobs returned on this page
+ *                 total:
+ *                   type: integer
+ *                   example: 135
+ *                   description: Total number of jobs across all pages
+ *                 page:
+ *                   type: integer
+ *                   example: 1
+ *                   description: The current page number
+ *                 totalPages:
+ *                   type: integer
+ *                   example: 7
+ *                   description: Total number of pages for the given limit
+ *                 data:
+ *                   type: array
+ *                   description: Job previews, newest first. Empty if there are none.
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       _id:
+ *                         type: string
+ *                         example: 6ab6a8b9a675b9e38dc41c00
+ *                       posterId:
+ *                         type: string
+ *                         example: 6ab0f2ffa675b9e38dc41623
+ *                         description: ID of the user who posted the job
+ *                       jobTitle:
+ *                         type: string
+ *                         example: Senior Electrician
+ *                       aboutJob:
+ *                         type: string
+ *                         example: We are hiring an electrician for residential and commercial projects in Lagos
+ *                       image:
+ *                         type: string
+ *                         example: https://res.cloudinary.com/demo/image/upload/v1700000000/jobs/electrician.jpg
+ *                         description: URL of the job image
+ *                       imagePublicId:
+ *                         type: string
+ *                         example: jobs/electrician
+ *                         description: Public ID of the image on the image host, used to replace or delete it
+ *                       status:
+ *                         type: string
+ *                         example: active
+ *                         description: Current status of the job posting
+ *                       createdAt:
+ *                         type: string
+ *                         format: date-time
+ *                         example: 2026-11-15T09:30:00.000Z
+ *       401:
+ *         description: User not authenticated, or token is missing, invalid or expired
+ *       500:
+ *         description: Internal server error
+ */
+
+router.get('/allJobs', authenticate, getJobs)
 
 module.exports = router;

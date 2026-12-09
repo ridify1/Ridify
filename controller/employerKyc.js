@@ -399,8 +399,14 @@ exports.getAllJobs = async (req, res, next) => {
             return next({ message: 'Invalid Id', statusCode: 401 });
         }
 
+        const { posterId } =req.params;
+
+        if (!posterId || !mongoose.Types.ObjectId.isValid(posterId)) {
+            return next({ message: 'Invalid Poster Id', statusCode: 400 });
+        }
+
         const jobs = await postJobModel
-            .find({ posterId: id })
+            .find({ posterId })
             .select("jobTitle aboutJob image imagePublicId")
             .sort({ createdAt: -1 })
             .lean();
@@ -884,3 +890,44 @@ exports.getSingleApplication = async (req, res, next) => {
         return next({ message: error.message, statusCode: 500 });
     }
 };
+
+exports.getJobs = async (req, res, next) => {
+    try {
+        const { id } = req.user;
+
+        if (!id || !mongoose.Types.ObjectId.isValid(id)) {
+            return next({ message: 'User not authenticated', statusCode: 401 });
+        }
+
+        const page = Math.max(parseInt(req.query.page) || 1, 1);
+        const limit = Math.min(parseInt(req.query.limit) || 20, 50);
+        const skip = (page - 1) * limit;
+
+        const filter = { isDeleted: { $ne: true } };
+
+        const [jobs, total] = await Promise.all([
+        postJobModel
+            .find(filter)
+            .select('posterId jobTitle aboutJob image imagePublicId status createdAt')
+            .sort({ createdAt: -1 })
+            .skip(skip)
+            .limit(limit)
+            .lean(),
+        postJobModel.countDocuments(filter)
+        ]);
+
+        return res.status(200).json({
+        message: jobs.length ? 'Jobs retrieved successfully' : 'No jobs to display',
+        count: jobs.length,
+        total,
+        page,
+        totalPages: Math.ceil(total / limit),
+        data: jobs
+        });
+    }catch (error) {
+        return next({
+            message: error.message,
+            statusCode: 500
+        })
+    }
+}

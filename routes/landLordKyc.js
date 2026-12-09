@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const upload = require('../middleware/multer');
-const { landLordKyc, propertyUpload, getLandLordKyc, updatePropertyUpload, getPropertiesByLandLord, getPropertyByLandLord, archiveProperty, changeStatus, deleteProperty, unarchiveProperty, getAchivedPropertiesByLandLord, getPropertiesByStatus, getAllPropertiesByStatus, getPropertyViewStats} = require('../controller/landLordKyc');
+const { landLordKyc, propertyUpload, getLandLordKyc, updatePropertyUpload, getPropertiesByLandLord, getPropertyByLandLord, archiveProperty, changeStatus, deleteProperty, unarchiveProperty, getAchivedPropertiesByLandLord, getPropertiesByStatus, getAllPropertiesByStatus, getPropertyViewStats, getAllProperties} = require('../controller/landLordKyc');
 const { authenticate } = require('../middleware/auth');
 
 /**
@@ -612,17 +612,44 @@ router.put('/updateProperty/:propertyId', authenticate,upload.fields([{ name: 'g
 
 /**
  * @swagger
- * /api/v1/landlord/getProperties:
+ * /api/v1/landlord/getProperties/{landLordId}:
  *   get:
  *     tags:
  *       - Landlord KYC and Property Upload
- *     summary: Get my properties
- *     description: Retrieves all properties uploaded by the authenticated landlord, sorted by newest first, with the total count. Archived and deleted properties are not included. If the landlord has no properties, a message is returned without a count or data.
+ *     summary: Get all properties uploaded by a specific landlord (paginated)
+ *     description: Retrieves the properties uploaded by the landlord whose ID is given in the path, sorted by newest first, in pages. Archived and deleted properties are not included. Each property includes only a short preview (title, rent, location, availability, gallery and creation date), not the full details. Any authenticated user can call this route, and the landlord does not have to be the logged-in user. If there are no properties to display, a message is returned without a count, total or data. This route is protected and needs a valid access token in the Authorization header.
  *     security:
  *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: landLordId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         example: 6ab0f2ffa675b9e38dc41623
+ *         description: The ID of the landlord whose properties you want. Must be a valid 24-character MongoDB ObjectId.
+ *       - in: query
+ *         name: page
+ *         required: false
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *         example: 1
+ *         description: Optional. The page number to return. Values below 1 or invalid values fall back to 1.
+ *       - in: query
+ *         name: limit
+ *         required: false
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 50
+ *           default: 20
+ *         example: 20
+ *         description: Optional. Number of properties per page. Defaults to 20 and is capped at 50.
  *     responses:
  *       200:
- *         description: Properties retrieved successfully, or no properties to display
+ *         description: Properties retrieved successfully. If the landlord has no properties, count is 0, and data is an empty array.
  *         content:
  *           application/json:
  *             schema:
@@ -631,11 +658,26 @@ router.put('/updateProperty/:propertyId', authenticate,upload.fields([{ name: 'g
  *                 message:
  *                   type: string
  *                   example: Properties retrieved successfully
+ *                   description: Properties retrieved successfully, or No Properties to display when the list is empty
  *                 count:
  *                   type: integer
- *                   example: 2
+ *                   example: 20
+ *                   description: Number of properties returned on this page
+ *                 total:
+ *                   type: integer
+ *                   example: 45
+ *                   description: Total number of properties across all pages
+ *                 page:
+ *                   type: integer
+ *                   example: 1
+ *                   description: The current page number
+ *                 totalPages:
+ *                   type: integer
+ *                   example: 3
+ *                   description: Total number of pages for the given limit
  *                 data:
  *                   type: array
+ *                   description: Property previews, newest first
  *                   items:
  *                     type: object
  *                     properties:
@@ -672,14 +714,14 @@ router.put('/updateProperty/:propertyId', authenticate,upload.fields([{ name: 'g
  *                         format: date-time
  *                         example: 2026-06-20T10:15:30.000Z
  *       400:
- *         description: Invalid user ID
+ *         description: Invalid user ID, or landLordId is missing or is not a valid ID
  *       401:
  *         description: User not authenticated or token is missing or invalid
  *       500:
  *         description: Internal server error
  */
 
-router.get('/getProperties', authenticate, getPropertiesByLandLord)
+router.get('/getProperties/:landLordId', authenticate, getPropertiesByLandLord)
 
 /**
  * @swagger
@@ -1353,5 +1395,118 @@ router.get('/getAllByStatus', authenticate, getAllPropertiesByStatus);
  *         description: Internal server error
  */
 router.get('/viewStats/:propertyId', authenticate, getPropertyViewStats);
+
+/**
+ * @swagger
+ * /api/v1/landlord/allProperties:
+ *   get:
+ *     tags:
+ *       - Landlord KYC and Property Upload
+ *     summary: Get all properties (paginated)
+ *     description: Retrieves properties uploaded by all landlords, sorted by newest first, in pages. Archived and deleted properties are not included. Each property includes its full details. Use the page and limit query parameters to move through the results. If there are no properties, an empty list is returned with a 200 status. This route is protected and needs a valid access token in the Authorization header.
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         required: false
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *         example: 1
+ *         description: Optional. The page number to return. Values below 1 or invalid values fall back to 1.
+ *       - in: query
+ *         name: limit
+ *         required: false
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 50
+ *           default: 20
+ *         example: 20
+ *         description: Optional. Number of properties per page. Defaults to 20 and is capped at 50.
+ *     responses:
+ *       200:
+ *         description: Properties retrieved successfully. If there are none, count is 0 and data is an empty array.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                   example: All properties found
+ *                 count:
+ *                   type: integer
+ *                   example: 20
+ *                   description: Number of properties returned on this page
+ *                 total:
+ *                   type: integer
+ *                   example: 135
+ *                   description: Total number of properties across all pages
+ *                 page:
+ *                   type: integer
+ *                   example: 1
+ *                   description: The current page number
+ *                 totalPages:
+ *                   type: integer
+ *                   example: 7
+ *                   description: Total number of pages for the given limit
+ *                 data:
+ *                   type: array
+ *                   description: Properties, newest first. Empty if there are none.
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       _id:
+ *                         type: string
+ *                         example: 6ab2c4d5a675b9e38dc41800
+ *                       landLordId:
+ *                         type: string
+ *                         example: 6ab0f2ffa675b9e38dc41623
+ *                         description: ID of the landlord who uploaded the property
+ *                       title:
+ *                         type: string
+ *                         example: Spacious 3 Bedroom Apartment
+ *                       rent:
+ *                         type: number
+ *                         example: 2500000
+ *                       city:
+ *                         type: string
+ *                         example: Ikeja
+ *                       state:
+ *                         type: string
+ *                         example: Lagos
+ *                       streetAddress:
+ *                         type: string
+ *                         example: 45 Allen Avenue
+ *                       availability:
+ *                         type: string
+ *                         example: available
+ *                       gallery:
+ *                         type: array
+ *                         items:
+ *                           type: string
+ *                         example:
+ *                           - https://res.cloudinary.com/demo/image/upload/Ridify/propertyUpload/img1.jpg
+ *                           - https://res.cloudinary.com/demo/image/upload/Ridify/propertyUpload/img2.jpg
+ *                       createdAt:
+ *                         type: string
+ *                         format: date-time
+ *                         example: 2026-06-20T10:15:30.000Z
+ *                       updatedAt:
+ *                         type: string
+ *                         format: date-time
+ *                         example: 2026-06-20T10:15:30.000Z
+ *       400:
+ *         description: User not found or user ID is not valid
+ *       401:
+ *         description: User not authenticated or token is missing or invalid
+ *       500:
+ *         description: Internal server error
+ */
+
+router.get('/allProperties', authenticate, getAllProperties);
 
 module.exports = router;
