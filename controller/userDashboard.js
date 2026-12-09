@@ -7,7 +7,7 @@ const express = require('express')
 const mongoose = require('mongoose')
 
 const getProperties = async () => {
-    return await propertyModel.findAll({
+    return await propertyModel.find({
         include: [
             {
                 model: userModel,
@@ -24,7 +24,7 @@ const getProperties = async () => {
 };
 
 const getJobs = async () => {
-    return await jobModel.findAll({
+    return await jobModel.find({
         include: [
             {
                 model: artisanModel,
