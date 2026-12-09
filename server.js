@@ -24,6 +24,7 @@ const inspectionRouter = require("./routes/inspection");
 const savedRouter = require("./routes/savedProperty");
 const notificationRouter = require("./routes/notification");
 const chatRouter = require("./routes/chat")
+const rentalRouter = require("./routes/rental")
 
 
 // Database + Services
@@ -76,12 +77,12 @@ const swaggerDefinition = {
 
     servers: [
         {
-            url: "http://localhost:5599",
-            description: "Development server"
-        },
-        {
             url: "https://ridify-p1jl.onrender.com",
             description: "Production server"
+        },
+        {
+            url: "http://localhost:5599",
+            description: "Development server"
         }
     ],
 
@@ -152,6 +153,8 @@ app.use("/api/v1/saved", savedRouter);
 app.use("/api/v1/notification", notificationRouter);
 
 app.use("/api/v1/chat", chatRouter);
+
+app.use("/api/v1/rental", rentalRouter);
 
 
 

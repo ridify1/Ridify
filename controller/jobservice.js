@@ -385,8 +385,17 @@ exports.getServices = async (req, res, next) => {
             });
         }
 
+        const { artisanId } = req.params;
+
+        if (!mongoose.Types.ObjectId.isValid(artisanId)) {
+            return next({
+                message: "Invalid artisan ID",
+                statusCode: 400
+            });
+        }
+
         const services = await serviceModel
-            .find({ artisanId: id })
+            .find({ artisanId })
             .sort({ createdAt: -1 })
             .lean();
         
@@ -784,6 +793,48 @@ exports.getUsersApplication = async (req, res, next) => {
         return res.status(200).json({
             message: 'Application request retrieved successfully',
             data: application
+        });
+    } catch (error) {
+        return next({
+            message: error.message,
+            statusCode: 500
+        });
+    }
+};
+
+exports.getAllServices = async (req, res, next) => {
+    try {
+        const { id } = req.user;
+
+        if (!id || !mongoose.Types.ObjectId.isValid(id)) {
+            return next({
+                message: 'User not authenticated.',
+                statusCode: 401
+            });
+        }
+
+        const page = Math.max(parseInt(req.query.page) || 1, 1);
+        const limit = Math.min(Math.max(parseInt(req.query.limit) || 20, 1), 50);
+        const skip = (page - 1) * limit;
+
+        const [services, total] = await Promise.all([
+            serviceModel
+                .find()
+                .populate('artisanId', 'fullLegalName PhoneNumber email cityOrLocation primaryTrade yearsOfExperience')
+                .sort({ createdAt: -1 })
+                .skip(skip)
+                .limit(limit)
+                .lean(),
+            serviceModel.countDocuments()
+        ]);
+
+        return res.status(200).json({
+            message: services.length ? 'Services retrieved successfully' : 'No services to display',
+            count: services.length,
+            total,
+            page,
+            totalPages: Math.ceil(total / limit),
+            data: services
         });
     } catch (error) {
         return next({

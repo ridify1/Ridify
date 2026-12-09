@@ -2,7 +2,7 @@ const express = require('express');
 const upload = require('../middleware/multer');
 const { authenticate } = require('../middleware/auth');
 const { artisanKyc, getArtisanKyc } = require('../controller/artisanKyc');
-const { myServices, createserviceApplication, getArtisanApplications, getArtisanInspection, updateApplicationStatus, getUsersRequests, getUsersApplication, getServices } = require('../controller/jobservice');
+const { myServices, createserviceApplication, getArtisanApplications, getArtisanInspection, updateApplicationStatus, getUsersRequests, getUsersApplication, getServices, getAllServices } = require('../controller/jobservice');
 const router = express.Router();
 
 /**
@@ -472,17 +472,25 @@ router.post('/myservices', authenticate, upload.fields([
 
 /**
  * @swagger
- * /api/v1/artisan/getServices:
+ * /api/v1/artisan/getServices/{artisanId}:
  *   get:
  *     tags:
  *       - Artisan Service
- *     summary: Get the artisan's services
- *     description: Returns all service listings that belong to the authenticated artisan, newest first. The artisan is identified from the access token, so a user only ever sees their own services. If there are none, an empty result is returned.
+ *     summary: Get all services offered by a specific artisan
+ *     description: Returns all service listings that belong to the artisan whose ID is given in the path, newest first. Any authenticated user can call this route, and the artisan does not have to be the logged-in user. If the artisan has no services, or the ID does not match any artisan, an empty list is returned with a 200 status. This route is protected and needs a valid access token in the Authorization header.
  *     security:
  *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: artisanId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         example: 6ab0f2ffa675b9e38dc41623
+ *         description: The ID of the artisan whose services you want. Must be a valid 24-character MongoDB ObjectId.
  *     responses:
  *       200:
- *         description: Services retrieved successfully, or no services to display.
+ *         description: Services retrieved successfully. If there are none, the message is "No services to display", count is 0, and data is an empty array.
  *         content:
  *           application/json:
  *             schema:
@@ -491,6 +499,7 @@ router.post('/myservices', authenticate, upload.fields([
  *                 message:
  *                   type: string
  *                   example: Services retrieved successfully
+ *                   description: Services retrieved successfully, or No services to display when the list is empty
  *
  *                 count:
  *                   type: integer
@@ -498,6 +507,7 @@ router.post('/myservices', authenticate, upload.fields([
  *
  *                 data:
  *                   type: array
+ *                   description: Services, newest first. Empty if there are none.
  *                   items:
  *                     type: object
  *                     properties:
@@ -592,14 +602,17 @@ router.post('/myservices', authenticate, upload.fields([
  *                         format: date-time
  *                         example: 2026-11-19T10:30:00.000Z
  *
+ *       400:
+ *         description: artisanId is not a valid ID.
+ *
  *       401:
- *         description: User is not authenticated or token is invalid.
+ *         description: Unauthorised, or token is missing, invalid or expired.
  *
  *       500:
  *         description: Internal server error.
  */
 
-router.get('/getServices', authenticate, getServices)
+router.get('/getServices/:artisanId', authenticate, getServices)
 
 /**
  * @swagger
@@ -1157,5 +1170,202 @@ router.get('/getUsersRequests', authenticate, getUsersRequests)
  */
 
 router.get('/getUserApplication/:applicationId', authenticate, getUsersApplication)
+
+/**
+ * @swagger
+ * /api/v1/artisan/allServices:
+ *   get:
+ *     tags:
+ *       - Artisan Service
+ *     summary: Get all artisan services (paginated)
+ *     description: Returns service listings from all artisans, newest first, in pages. Each service includes the full service details, and the artisanId field is replaced by a short profile of the artisan who offers it (name, phone number, email, location, primary trade and years of experience). Use the page and limit query parameters to move through the results. If there are no services, an empty list is returned with a 200 status. This route is protected and needs a valid access token in the Authorization header.
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         required: false
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *         example: 1
+ *         description: Optional. The page number to return. Values below 1 or invalid values fall back to 1.
+ *       - in: query
+ *         name: limit
+ *         required: false
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 50
+ *           default: 20
+ *         example: 20
+ *         description: Optional. Number of services per page. Defaults to 20 and is capped at 50.
+ *     responses:
+ *       200:
+ *         description: Services retrieved successfully. If there are none, the message is "No services to display", count is 0, and data is an empty array.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                   example: Services retrieved successfully
+ *                   description: Services retrieved successfully, or No services to display when the list is empty
+ *
+ *                 count:
+ *                   type: integer
+ *                   example: 20
+ *                   description: Number of services returned on this page
+ *
+ *                 total:
+ *                   type: integer
+ *                   example: 135
+ *                   description: Total number of services across all pages
+ *
+ *                 page:
+ *                   type: integer
+ *                   example: 1
+ *                   description: The current page number
+ *
+ *                 totalPages:
+ *                   type: integer
+ *                   example: 7
+ *                   description: Total number of pages for the given limit
+ *
+ *                 data:
+ *                   type: array
+ *                   description: Services, newest first. Empty if there are none.
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       _id:
+ *                         type: string
+ *                         example: 672ac91f98ab34e1f4d12345
+ *
+ *                       artisanId:
+ *                         type: object
+ *                         description: Short profile of the artisan who offers the service
+ *                         properties:
+ *                           _id:
+ *                             type: string
+ *                             example: 6ab0f2ffa675b9e38dc41623
+ *
+ *                           fullLegalName:
+ *                             type: string
+ *                             example: Emeka Okafor
+ *
+ *                           PhoneNumber:
+ *                             type: string
+ *                             example: "+2348012345678"
+ *
+ *                           email:
+ *                             type: string
+ *                             example: emeka.okafor@example.com
+ *
+ *                           cityOrLocation:
+ *                             type: string
+ *                             example: Ikeja, Lagos
+ *
+ *                           primaryTrade:
+ *                             type: string
+ *                             example: Plumber
+ *
+ *                           yearsOfExperience:
+ *                             type: integer
+ *                             example: 6
+ *
+ *                       category:
+ *                         type: string
+ *                         example: Plumber
+ *
+ *                       service:
+ *                         type: string
+ *                         example: Residential plumbing
+ *
+ *                       engagement:
+ *                         type: string
+ *                         example: full-time
+ *
+ *                       description:
+ *                         type: string
+ *                         example: Installation and repair of plumbing systems
+ *
+ *                       area:
+ *                         type: string
+ *                         example: Ikeja
+ *
+ *                       cityState:
+ *                         type: string
+ *                         example: Ikeja, Lagos
+ *
+ *                       availability:
+ *                         type: string
+ *                         example: available
+ *
+ *                       rate:
+ *                         type: number
+ *                         example: 15000
+ *
+ *                       rateType:
+ *                         type: string
+ *                         example: perJob
+ *
+ *                       whatsIncluded:
+ *                         type: array
+ *                         items:
+ *                           type: string
+ *                         example:
+ *                           - Materials
+ *                           - Transport
+ *                           - Cleanup
+ *
+ *                       photos:
+ *                         type: array
+ *                         items:
+ *                           type: string
+ *                         example:
+ *                           - https://res.cloudinary.com/demo/image/upload/Ridify/myService/work1.jpg
+ *
+ *                       photosPublicIds:
+ *                         type: array
+ *                         items:
+ *                           type: string
+ *                         example:
+ *                           - Ridify/myService/work1
+ *
+ *                       video:
+ *                         type: array
+ *                         items:
+ *                           type: string
+ *                         example:
+ *                           - https://res.cloudinary.com/demo/video/upload/Ridify/myService/work.mp4
+ *
+ *                       videoPublicId:
+ *                         type: array
+ *                         items:
+ *                           type: string
+ *                         example:
+ *                           - Ridify/myService/work
+ *
+ *                       createdAt:
+ *                         type: string
+ *                         format: date-time
+ *                         example: 2026-11-19T10:30:00.000Z
+ *
+ *                       updatedAt:
+ *                         type: string
+ *                         format: date-time
+ *                         example: 2026-11-19T10:30:00.000Z
+ *
+ *       401:
+ *         description: User not authenticated, or token is missing, invalid or expired.
+ *
+ *       500:
+ *         description: Internal server error.
+ */
+
+router.get('/allServices', authenticate, getAllServices)
 
 module.exports = router;

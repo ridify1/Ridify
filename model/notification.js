@@ -32,12 +32,13 @@ const notificationSchema = new mongoose.Schema({
             "kyc",
             "property",
             "update",
+            "rental",
             "user"
         ]
     },
     idType: {
         type: String,
-        enum: ["propertyId", "jobId","userId", "serviceId", "paymentId", "systemId", "inspectionId", "applicationId", "serviceApplicationId", "kycId", "updateId"]
+        enum: ["propertyId", "jobId","userId", "serviceId", "paymentId", "systemId", "rentalId", "inspectionId", "applicationId", "serviceApplicationId", "kycId", "updateId"]
     },
     id: {
         type: mongoose.Schema.Types.ObjectId,

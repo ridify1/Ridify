@@ -507,7 +507,7 @@ exports.updatePropertyUpload = async (req, res, next) => {
                                         createNotification({
                                             recipient: admin._id,
                                             sender: id,
-                                            title: "New Property Update",
+                                            title: "Property Updated",
                                             message: `${id} updated a property: ${propertyId}.`,
                                             type: "property",
                                             idType: "propertyId",
@@ -540,17 +540,38 @@ exports.getPropertiesByLandLord = async (req, res, next) => {
             })
         }
 
-        const properties = await propertyModel.find({ landLordId: req.user.id, archive: { $ne: true }, isDeleted: { $ne: true } }).select('title rent city state streetAddress availability gallery createdAt').sort({ createdAt: -1 }).lean()
+        const { landLordId } = req.params;
 
-        if (properties.length === 0) {
-            return res.status(200).json({
-                message: 'No Properties to display'
+        if (!landLordId || !mongoose.isValidObjectId(landLordId)) {
+            return next({
+                message: 'Invalid Landlord ID',
+                statusCode: 400
             })
         }
+
+        const page = Math.max(parseInt(req.query.page) || 1, 1);
+        const limit = Math.min(Math.max(parseInt(req.query.limit) || 20, 1), 50);
+        const skip = (page - 1) * limit;
+
+        const filter = { landLordId, archive: { $ne: true }, isDeleted: { $ne: true } };
+
+        const [properties, total] = await Promise.all([
+            propertyModel
+                .find(filter)
+                .select('title rent city state streetAddress availability gallery createdAt')
+                .sort({ createdAt: -1 })
+                .skip(skip)
+                .limit(limit)
+                .lean(),
+            propertyModel.countDocuments(filter)
+        ]);
 
         res.status(200).json({
             message: 'Properties retrieved successfully',
             count: properties.length,
+            total,
+            page,
+            totalPages: Math.ceil(total / limit),
             data: properties
         })
     } catch (error) {
@@ -1009,3 +1030,47 @@ exports.getPropertyViewStats = async (req, res, next) => {
         return next({ message: error.message, statusCode: 500 });
     }
 };
+
+exports.getAllProperties = async (req, res, next) => {
+    try {
+        const { id } = req.user;
+
+        if (!id || !mongoose.isValidObjectId(id)) {
+            return next({
+                message: "User not found or User Id is not valid",
+                statusCode: 400
+            })
+        }
+
+        const page = Math.max(parseInt(req.query.page) || 1, 1);
+        const limit = Math.min(Math.max(parseInt(req.query.limit) || 20, 1), 50);
+        const skip = (page - 1) * limit;
+
+        const filter = { archive: { $ne: true }, isDeleted: { $ne: true } };
+
+        const [properties, total] = await Promise.all([
+            propertyModel
+                .find(filter)
+                .sort({ createdAt: -1 })
+                .skip(skip)
+                .limit(limit)
+                .lean(),
+            propertyModel.countDocuments(filter)
+        ]);
+
+        return res.status(200).json({
+            message: properties.length ? 'Properties retrieved successfully' : 'No properties to display',
+            count: properties.length,
+            total,
+            page,
+            totalPages: Math.ceil(total / limit),
+            data: properties
+        });
+
+    } catch (error) {
+        return next({
+            message: error.message,
+            statusCode: 500
+        })
+    }
+}

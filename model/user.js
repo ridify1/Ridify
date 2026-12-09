@@ -51,12 +51,17 @@ const userSchema = new mongoose.Schema({
         enum: ['jobSeeker', 'hr', 'artisan', 'user', 'employer', 'jobAgent'],
         default: null
     },
+    roleForRental: {
+        type: String,
+        enum: ['rentalUser', 'owner'],
+        default: 'rentalUser'
+    },
     role: {
         type: String
     },
     searchingFor: {
         type: String,
-        enum: ['findAHome', 'findWork' ],
+        enum: ['findAHome', 'findWork', 'rental' ],
         default: null
     },
     appleId: { 

@@ -685,7 +685,7 @@ exports.changePassword = async (req, res, next) => {
     }
 };
 
-const SEARCHING_ROLES = ['findAHome', 'findWork'];  
+const SEARCHING_ROLES = ['findAHome', 'findWork', 'rental'];
 
 exports.WhatAreYouLOokingFor = async (req, res, next) => {
     try {
@@ -740,6 +740,7 @@ exports.WhatAreYouLOokingFor = async (req, res, next) => {
 
 const HOME_ROLES = ['tenant', 'landlord', 'agent', 'realtor'];   
 const JOB_ROLES = ['jobSeeker', 'hr', 'artisan', 'artisanEmployer'];   
+const RENTAL_ROLES = ['rentalUser', 'owner'];
 
 exports.selectRole = async (req, res, next) => {
     try {
@@ -777,13 +778,13 @@ exports.selectRole = async (req, res, next) => {
 
             if (!roleForJob || !JOB_ROLES.includes(roleForJob)) {
                 return next({
-                    message: `roleForJob is required and must be one of: ${JOB_ROLES.join(', ')}`,
+                    message: `Role For Job is required and must be one of: ${JOB_ROLES.join(', ')}`,
                     statusCode: 400
                 });
             }
 
             if (roleForJob === 'artisan' && !categoryForArtisan) {
-                return next({ message: 'categoryForArtisan is required for artisans', statusCode: 400 });
+                return next({ message: 'Category For Artisan is required for artisans', statusCode: 400 });
             }
 
             update = {
@@ -791,6 +792,23 @@ exports.selectRole = async (req, res, next) => {
                 roleForHome: null,
                 categoryForArtisan: roleForJob === 'artisan' ? categoryForArtisan : null,
                 role: roleForJob === 'artisan' ? categoryForArtisan : roleForJob
+            };
+        } else if (user.searchingFor === 'rental') {
+            const { roleForRental } = req.body;
+
+            if (!roleForRental || !RENTAL_ROLES.includes(roleForRental)) {
+                return next({
+                    message: `role For Rental is required and must be one of: ${RENTAL_ROLES.join(', ')}`,
+                    statusCode: 400
+                });
+            }
+
+            update = {
+                roleForRental,
+                roleForHome: null,
+                roleForJob: null,
+                categoryForArtisan: null,
+                role: roleForRental
             };
         } else {
             return next({ message: 'Invalid or missing searchingFor value', statusCode: 400 });
@@ -811,6 +829,7 @@ exports.selectRole = async (req, res, next) => {
                 role: updated.role,
                 roleForHome: updated.roleForHome,
                 roleForJob: updated.roleForJob,
+                roleForRental: updated.roleForRental,
                 categoryForArtisan: updated.categoryForArtisan
             }
         });
@@ -964,7 +983,7 @@ exports.getAuthenticatedUser = async (req, res, next) => {
 
         const user = await userModel
             .findById(id)
-            .select('fullName email phoneNumber role searchingFor roleForHome roleForJob categoryForArtisan isVerified createdAt')
+            .select('fullName email phoneNumber role searchingFor roleForHome roleForJob roleForRental categoryForArtisan isVerified createdAt')
             .lean();
 
         if (!user) {
