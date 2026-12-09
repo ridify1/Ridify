@@ -7,11 +7,39 @@ const express = require('express')
 const mongoose = require('mongoose')
 
 const getProperties = async () => {
-    return propertyModel.find().sort({ createdAt: -1 }).lean();
+    return await propertyModel.findAll({
+        include: [
+            {
+                model: userModel,
+                as: "landlord",
+                attributes: [
+                    "id",
+                    "firstName",
+                    "lastName",
+                    "profileImage"
+                ]
+            }
+        ]
+    });
 };
 
 const getJobs = async () => {
-    return jobModel.find().sort({ createdAt: -1 }).lean();
+    return await jobModel.findAll({
+        include: [
+            {
+                model: artisanModel,
+                as: "artisan",
+                attributes: [
+                    "id",
+                    "firstName",
+                    "lastName",
+                    "profileImage",
+                    "primaryTrade",
+                    "cityOrLocation"
+                ]
+            }
+        ]
+    });
 };
 
 const getArtisans = async () => {

@@ -3,30 +3,48 @@ const { Op } = require("sequelize");
 
 
 
-// create conversation
-
 exports.createConversation = async (req, res) => {
 
     try {
 
-        const senderId = req.user.id;
+        const senderId = req.user.id; 
 
         const { receiverId } = req.body;
 
 
+        if (!receiverId) {
+            return res.status(400).json({
+                message: "Receiver ID is required"
+            });
+        }
+
+        if (senderId === receiverId) {
+            return res.status(400).json({
+                message: "You cannot create a conversation with yourself"
+            });
+        }
+
+
         let existingConversation = await Conversation.findOne({
+
             where: {
+
                 [Op.or]: [
+
                     {
                         userOneId: senderId,
                         userTwoId: receiverId
                     },
+
                     {
                         userOneId: receiverId,
                         userTwoId: senderId
                     }
+
                 ]
+
             }
+
         });
 
 
@@ -42,9 +60,10 @@ exports.createConversation = async (req, res) => {
         }
 
 
-        res.status(200).json({
+        return res.status(200).json({
 
             success: true,
+            message: "Conversation created successfully",
             conversation: existingConversation
 
         });
@@ -52,7 +71,7 @@ exports.createConversation = async (req, res) => {
 
     } catch (error) {
 
-        res.status(500).json({
+        return res.status(500).json({
 
             message: error.message
 
@@ -71,7 +90,6 @@ exports.sendMessage = async (req, res) => {
         const { conversationId, content } = req.body;
 
 
-        // Check if conversation exists and user belongs to it
         const conversation = await Conversation.findOne({
             where: {
                 id: conversationId,
@@ -121,7 +139,6 @@ exports.sendMessage = async (req, res) => {
 
 };
 
-// get messages
 
 exports.getMessages = async (req, res) => {
   try {
